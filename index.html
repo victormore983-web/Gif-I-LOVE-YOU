@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Corazón con sonido y mensajes</title>
+  <style>
+    html, body {
+      margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+      font-family: Tahoma, Arial, sans-serif;
+      user-select:none;
+      transition: background 1s ease-in-out;
+      background-size: cover;
+      background-position: center;
+    }
+
+    #hearContainer {
+      width: 220px;
+      height: 220px;
+      position: absolute;
+      left: 50%; top: 40%; /* Subido un poco para dar espacio al texto inferior */
+      transform: translate(-50%,-50%);
+      overflow: visible;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #bigHeart {
+      position: absolute;
+      left: 50%; bottom: 0;
+      transform: translate(-50%,0);
+      cursor:pointer;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    #shadow {
+      position: absolute;
+      width: 70%;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.2);
+      left:50%; bottom:-6px;
+      transform: translate(-50%,0);
+    }
+
+    .hearts {
+      position:absolute;
+      left:50%; top:50%;
+      transform: translate(-50%,-50%);
+      opacity:0;
+      pointer-events:none;
+    }
+
+    .circ {
+      width:100%; height:100%;
+      border-radius:50%;
+      position:absolute;
+      border:4px solid rgb(150,30,20);
+      left:0; top:0;
+    }
+
+    .dots {
+      width:7px; height:7px;
+      position:absolute;
+      left:50%; top:50%;
+      background:red;
+      border-radius:50%;
+      transform:translate(-50%,-50%);
+    }
+
+    .msg {
+      position:absolute;
+      left:50%;
+      font-size:20px;
+      font-weight:bold;
+      color:#d11;
+      white-space:nowrap;
+      pointer-events:none;
+      opacity:0;
+      transform: translate(-50%,-50%);
+    }
+
+    /* Botón para cambiar el fondo */
+    #bgButton {
+      position: absolute;
+      top: 20px; right: 20px;
+      padding: 10px 15px;
+      background: rgba(255,255,255,0.7);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+      z-index: 10;
+    }
+    #bgButton:hover { background: rgba(255,255,255,0.9); }
+
+    /* Sección del Creador y Proverbio */
+    .credits-container {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      width: 90%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.4);
+      padding: 15px 20px;
+      border-radius: 15px;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .chinese-proverb {
+      font-style: italic;
+      color: #444;
+      font-size: 14px;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .creator-tag {
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: #222;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .creator-tag span {
+      color: #d11;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="bgButton">Cambiar fondo</button>
+
+  <div id="hearContainer">
+    <div id="shadow"></div>
+    <img id="bigHeart" src="https://s3-us-west-2.amazonaws.com/s.cdpn.io/183204/heart_(1).png" alt="heart">
+  </div>
+
+  <!-- Sección de Créditos y Proverbio -->
+  <div class="credits-container">
+    <div class="chinese-proverb">
+      "所爱隔山海，山海皆可平。"<br>
+      (Aquello que amamos está separado por montañas y mares; pero las montañas y los mares se pueden nivelar. La distancia no borra el extrañar).
+    </div>
+    <div class="creator-tag">
+      Creado por: <span>Vic_Persi</span> • Programador & Diseñador Gráfico
+    </div>
+  </div>
+
+  <!-- Audio de fondo -->
+  <audio id="bg-music" loop>
+    <source src="BLACKPINK.mp3" type="audio/mpeg">
+    Tu navegador no soporta el elemento de audio.
+  </audio>
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/1.20.3/TweenMax.min.js"></script>
+  <script>
+    var container=document.getElementById('hearContainer'),
+        bigHeart=document.getElementById('bigHeart'),
+        shadow=document.getElementById('shadow'),
+        heartSrc=bigHeart.getAttribute('src');
+
+    // Frases personalizables
+    var messages=[
+      "Te quiero ❤️","Amistad eterna 🤝","Programador 💕",
+      "Eres especial ✨","Vic_Persi♾️","Un abrazo sincero 🤗",
+      "Diseñador 💖","Gracias por tu amistad 🌹"
+    ];
+
+    // Sonido de clic
+    var clickSound = new Audio("https://cdn.freesound.org/previews/265/265296_5003039-lq.mp3");
+    clickSound.volume = 0.7;
+
+    // Lista de fondos
+    var fondos = [
+      "1.gif",
+      "2.gif",
+      "3.gif",
+      "5.gif",
+    ];
+    var currentBg = 0;
+    document.body.style.backgroundImage = `url(${fondos[currentBg]})`;
+
+    // Botón para cambiar fondo
+    document.getElementById("bgButton").addEventListener("click", () => {
+      currentBg = (currentBg+1) % fondos.length;
+      document.body.style.backgroundImage = `url(${fondos[currentBg]})`;
+    });
+
+    container.addEventListener('click',generateHeart);
+
+    function generateHeart(){
+      try { clickSound.currentTime=0; clickSound.play(); } catch(e){}
+
+      TweenMax.fromTo([bigHeart,shadow],.2,{scale:1},{scale:.85,repeat:1,yoyo:true,ease:Back.easeIn.config(7)});
+
+      var newH=document.createElement('img'),
+          newC=document.createElement('div'),
+          WH=R(100,40), newDs=[];
+      for(var i=0;i<2;i++){
+        var nd=document.createElement('div');
+        nd.className='dots';
+        newDs.push(nd);
+        container.insertBefore(nd,bigHeart);
+      }
+      newH.src=heartSrc; newH.className='hearts'; newC.className='circ';
+      TweenLite.set(newH,{width:WH,height:WH});
+      container.insertBefore(newH,bigHeart); container.appendChild(newC);
+      heartAnim(newH,newC,newDs);
+
+      var msg=document.createElement('div');
+      msg.className='msg';
+      msg.innerText=messages[Math.floor(Math.random()*messages.length)];
+      container.appendChild(msg);
+      animateMsg(msg);
+    }
+
+    function heartAnim(e1,e2,e34){
+      var dur=R(3.5,1.5), Path=[], Y=R(-250,-380), xStep=~~R(6,3);
+      for(var i=1;i<xStep;i++){ Path.push({x:R(32,-96), y:i*(Y/xStep)}); }
+      TweenLite.to(e1,dur,{scale:.3,bezier:{curviness:1.5,values:Path,autoRotate:90},
+        onComplete:function(){safeRemove(e1); safeRemove(e2);} });
+      TweenLite.to(e1,dur-0.2,{opacity:1,ease:SlowMo.ease.config(0.1,0.8,true)});
+      TweenLite.fromTo(e2,.6,{scale:.3},{scale:1,opacity:0});
+      TweenMax.staggerTo(e34,R(3.5,1.5),{opacity:0,scale:0,
+        cycle:{bezier:function(){var n=[];for(var i=1;i<xStep;i++){n.push({x:R(32,-96),y:i*(Y/xStep)});}return{curviness:1.5,values:n};}}},
+        R(0.5,0),function(){for(var i=0;i<2;i++){safeRemove(e34[i]);}});
+    }
+
+    function animateMsg(msg){
+      var dur=2+Math.random()*2;
+      var dx=R(-80,80), dy=R(-200,-280);
+      TweenLite.fromTo(msg,dur,
+        {y:0,opacity:1,scale:1},
+        {y:dy,x:dx,opacity:0,scale:1.2,ease:Power1.easeOut,
+          onComplete:function(){safeRemove(msg);} });
+    }
+
+    function R(M,m){return m+(M-m)*Math.random();}
+    function safeRemove(el){if(el&&el.parentNode){el.parentNode.removeChild(el);}}
+
+    // Control de música de fondo corregido
+    document.addEventListener('DOMContentLoaded', function() {
+        const audio = document.getElementById('bg-music');
+        audio.volume = 0.4;
+        
+        // Intenta reproducir al cargar
+        var playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(error => {
+                console.log("Reproducción automática bloqueada por el navegador. Esperando interacción.");
+            });
+        }
+        
+        // Activa la música con el primer clic en la pantalla
+        document.addEventListener('click', function() {
+            if (audio.paused) {
+                audio.play().catch(e => console.log("Audio no pudo reproducirse"));
+            }
+        }, { once: true });
+    });
+  </script>
+</body>
+</html>
